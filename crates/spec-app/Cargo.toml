@@ -1,0 +1,34 @@
+[package]
+name = "spec-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "zenspec"
+path = "src/main.rs"
+
+[dependencies]
+spec-core = { path = "../spec-core" }
+eframe = { version = "0.35.0", default-features = false, features = ["wgpu_no_default_features", "default_fonts"] }
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+wgpu = { version = "29.0", default-features = false, features = ["std", "wgsl", "dx12"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+wgpu = { version = "29.0", default-features = false, features = ["std", "wgsl", "metal"] }
+
+[target.'cfg(all(not(target_os = "windows"), not(target_os = "macos")))'.dependencies]
+wgpu = { version = "29.0", default-features = false, features = ["std", "wgsl", "vulkan"] }

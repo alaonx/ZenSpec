@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/spec-core",
+    "crates/spec-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/alaonx/ZenSpec"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+opt-level = "z"
+panic = "abort"
+
+# 标准查表与工程计算核心保持最高运行速度，GUI 与胶水层极限压缩体积
+[profile.release.package.spec-core]
+opt-level = 3

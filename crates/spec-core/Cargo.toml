@@ -1,0 +1,10 @@
+[package]
+name = "spec-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Offline mechanical engineering standard lookup & calculation engine for ZenSpec."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
