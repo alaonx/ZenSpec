@@ -71,3 +71,19 @@ pub fn load_app_icon() -> Option<egui::IconData> {
         height,
     })
 }
+
+/// 解码内置 64x64 品牌 PNG 并注册为 egui 纹理（供「关于」弹窗高清展示）
+pub fn load_brand_icon_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let img = image::load_from_memory_with_format(APP_ICON_PNG, image::ImageFormat::Png).ok()?;
+    let rgba = img.to_rgba8();
+    let (width, height) = rgba.dimensions();
+    let color_img = egui::ColorImage::from_rgba_unmultiplied(
+        [width as usize, height as usize],
+        rgba.as_raw(),
+    );
+    Some(ctx.load_texture(
+        "zenspec_brand_icon",
+        color_img,
+        egui::TextureOptions::LINEAR,
+    ))
+}

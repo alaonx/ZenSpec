@@ -2170,7 +2170,7 @@ dependencies = [
 
 [[package]]
 name = "spec-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "eframe",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "spec-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]

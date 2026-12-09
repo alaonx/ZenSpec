@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 
 [Setup]
@@ -26,7 +26,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"
-Name: "autostart"; Description: "Start ZenSpec automatically at login (background Alt+Space launcher)"; GroupDescription: "System integration:"; Flags: unchecked
+Name: "autostart"; Description: "Start ZenSpec automatically at login (background Alt+Q launcher)"; GroupDescription: "System integration:"; Flags: unchecked
 
 [Files]
 Source: "..\..\target\x86_64-pc-windows-msvc\release\zenspec.exe"; DestDir: "{app}"; Flags: ignoreversion

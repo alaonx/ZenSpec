@@ -1,5 +1,5 @@
 use eframe::egui::{
-    self, Color32, CornerRadius, Margin, Pos2, Sense, Stroke, Vec2,
+    self, Color32, CornerRadius, FontId, Margin, Pos2, Sense, Stroke, Vec2,
 };
 
 /// ZenSpec 双高定视觉色板（继承 Zen 家族 Studio Light / Cad Dark 规范）
@@ -29,7 +29,6 @@ pub struct ThemePalette {
     pub shaft_interference_fill: Color32,
     pub shaft_interference_stroke: Color32,
     pub success: Color32,
-    pub warning: Color32,
     pub danger: Color32,
 }
 
@@ -68,7 +67,6 @@ impl ThemePalette {
             shaft_interference_fill: Color32::from_rgba_unmultiplied(239, 68, 68, 52),
             shaft_interference_stroke: Color32::from_rgb(220, 38, 38),
             success: Color32::from_rgb(16, 163, 114),
-            warning: Color32::from_rgb(217, 119, 6),
             danger: Color32::from_rgb(220, 38, 38),
         }
     }
@@ -99,7 +97,6 @@ impl ThemePalette {
             shaft_interference_fill: Color32::from_rgba_unmultiplied(248, 113, 113, 56),
             shaft_interference_stroke: Color32::from_rgb(248, 113, 113),
             success: Color32::from_rgb(52, 211, 153),
-            warning: Color32::from_rgb(251, 191, 36),
             danger: Color32::from_rgb(248, 113, 113),
         }
     }
@@ -188,6 +185,96 @@ pub fn apply_zenspec_theme(ctx: &egui::Context, dark: bool) {
         s.spacing.scroll.floating = true;
         s.visuals.button_frame = true;
     });
+    let _ = sync_native_titlebar_theme(dark);
+}
+
+/// 同步 Windows 10/11 原生标题栏深浅色模式（DWMWA_USE_IMMERSIVE_DARK_MODE），返回是否成功应用到至少一个可见窗口
+pub fn sync_native_titlebar_theme(dark: bool) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        type Hwnd = isize;
+        const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+        const DWMWA_USE_IMMERSIVE_DARK_MODE_OLD: u32 = 19;
+        const SWP_NOMOVE: u32 = 0x0002;
+        const SWP_NOSIZE: u32 = 0x0001;
+        const SWP_NOZORDER: u32 = 0x0004;
+        const SWP_FRAMECHANGED: u32 = 0x0020;
+
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn EnumWindows(
+                lp_enum_func: unsafe extern "system" fn(Hwnd, isize) -> i32,
+                l_param: isize,
+            ) -> i32;
+            fn GetWindowThreadProcessId(hwnd: Hwnd, lpdw_process_id: *mut u32) -> u32;
+            fn IsWindowVisible(hwnd: Hwnd) -> i32;
+            fn SetWindowPos(
+                hwnd: Hwnd,
+                hwnd_insert_after: Hwnd,
+                x: i32,
+                y: i32,
+                cx: i32,
+                cy: i32,
+                u_flags: u32,
+            ) -> i32;
+        }
+
+        #[link(name = "dwmapi")]
+        unsafe extern "system" {
+            fn DwmSetWindowAttribute(
+                hwnd: Hwnd,
+                dw_attribute: u32,
+                pv_attribute: *const core::ffi::c_void,
+                cb_attribute: u32,
+            ) -> i32;
+        }
+
+        static APPLIED: AtomicBool = AtomicBool::new(false);
+        APPLIED.store(false, Ordering::SeqCst);
+
+        unsafe extern "system" fn enum_cb(hwnd: Hwnd, l_param: isize) -> i32 {
+            let mut pid: u32 = 0;
+            unsafe {
+                GetWindowThreadProcessId(hwnd, &mut pid);
+                if pid == std::process::id() && IsWindowVisible(hwnd) != 0 {
+                    let val: i32 = if l_param != 0 { 1 } else { 0 };
+                    let ptr = (&val as *const i32).cast::<core::ffi::c_void>();
+                    let hr = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ptr, 4);
+                    if hr != 0 {
+                        let _ = DwmSetWindowAttribute(
+                            hwnd,
+                            DWMWA_USE_IMMERSIVE_DARK_MODE_OLD,
+                            ptr,
+                            4,
+                        );
+                    }
+                    let _ = SetWindowPos(
+                        hwnd,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+                    );
+                    APPLIED.store(true, Ordering::SeqCst);
+                }
+            }
+            1
+        }
+
+        unsafe {
+            EnumWindows(enum_cb, if dark { 1 } else { 0 });
+        }
+        APPLIED.load(Ordering::SeqCst)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = dark;
+        true
+    }
 }
 
 pub fn toolbar_btn(ui: &mut egui::Ui, p: &ThemePalette, text: &str) -> egui::Response {
@@ -345,4 +432,95 @@ pub fn subtle_vsep(ui: &mut egui::Ui, p: &ThemePalette) {
         [Pos2::new(x, rect.min.y + 1.0), Pos2::new(x, rect.max.y - 1.0)],
         Stroke::new(1.0, p.border),
     );
+}
+
+/// 分段胶囊槽内的标签切换按钮（用于「关于 / 快捷键」双标签）
+pub fn segment_tab(ui: &mut egui::Ui, p: &ThemePalette, active: bool, text: &str) -> egui::Response {
+    let (fill, stroke, fg) = if active {
+        (
+            p.surface_card,
+            Stroke::new(1.0, if p.dark { p.accent_border } else { p.border_strong }),
+            p.accent_text,
+        )
+    } else {
+        (Color32::TRANSPARENT, Stroke::NONE, p.text_secondary)
+    };
+    let btn = egui::Button::new(egui::RichText::new(text).size(12.5).color(fg))
+        .fill(fill)
+        .stroke(stroke)
+        .corner_radius(CornerRadius::same(5))
+        .min_size(Vec2::new(0.0, 23.0));
+    ui.add(btn)
+}
+
+/// 极简 20×20 小图标按钮（用于弹窗顶栏关闭按钮等）
+pub fn mini_icon_btn(
+    ui: &mut egui::Ui,
+    p: &ThemePalette,
+    glyph: &str,
+    danger_hover: bool,
+    tooltip: &str,
+) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
+    let hovered = resp.hovered();
+    if hovered {
+        let bg = if danger_hover {
+            Color32::from_rgba_unmultiplied(239, 68, 68, if p.dark { 52 } else { 32 })
+        } else {
+            p.surface_hover
+        };
+        ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
+    }
+    let fg = if hovered && danger_hover {
+        p.danger
+    } else if hovered {
+        p.text_primary
+    } else {
+        p.text_muted
+    };
+    ui.painter().text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        glyph,
+        FontId::proportional(12.5),
+        fg,
+    );
+    resp.on_hover_text(tooltip)
+}
+
+/// 精致小胶囊徽章（用于版本号与开源协议展示）
+pub fn paint_pill(
+    ui: &mut egui::Ui,
+    fill: Color32,
+    border: Option<Color32>,
+    fg: Color32,
+    text: &str,
+) {
+    let mut frame = egui::Frame::new()
+        .fill(fill)
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(Margin::symmetric(7, 2));
+    if let Some(b) = border {
+        frame = frame.stroke(Stroke::new(1.0, b));
+    }
+    frame.show(ui, |ui| {
+        ui.label(egui::RichText::new(text).size(11.0).strong().color(fg));
+    });
+}
+
+/// 立体键帽（用于快捷键速查面板）
+pub fn paint_keycap(ui: &mut egui::Ui, p: &ThemePalette, text: &str) {
+    egui::Frame::new()
+        .fill(p.surface_card)
+        .stroke(Stroke::new(1.0, p.border_strong))
+        .corner_radius(CornerRadius::same(5))
+        .inner_margin(Margin::symmetric(6, 2))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(text)
+                    .size(11.0)
+                    .monospace()
+                    .color(p.text_primary),
+            );
+        });
 }

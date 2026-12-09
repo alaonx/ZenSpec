@@ -1,7 +1,7 @@
-//! Windows 原生全局热键管理（`RegisterHotKey`：默认 `Alt+Space`）。
+//! Windows 原生全局热键管理（`RegisterHotKey`：默认 `Alt+Q`，冲突时回退 `Alt+Space` / `Ctrl+Alt+S`）。
 //!
 //! - 独立消息泵线程监听 `WM_HOTKEY`，收到后唤醒并聚焦 ZenSpec 窗口；
-//! - 若 `Alt+Space` 已被其他软件（如 PowerToys Run）占用，不崩溃，只记录友好提示状态；
+//! - 若候选热键均已被其他软件占用，不崩溃，只记录友好提示状态；
 //! - 非 Windows 平台优雅降级。
 
 use std::sync::mpsc::{self, Receiver};

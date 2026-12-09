@@ -19,6 +19,7 @@ fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut settings = AppSettings::load();
     let mut initial_query: Option<String> = None;
+    let mut open_about_on_start = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -27,6 +28,7 @@ fn main() -> eframe::Result<()> {
             "--dark" => settings.dark_theme = true,
             "--topmost" => settings.always_on_top = true,
             "--mini" => settings.mini_mode = true,
+            "--about" => open_about_on_start = true,
             "--query" | "-q" => {
                 if let Some(val) = args.get(i + 1) {
                     initial_query = Some(val.clone());
@@ -83,7 +85,9 @@ fn main() -> eframe::Result<()> {
             instance_guard.attach_egui_context(cc.egui_ctx.clone());
             hotkey_mgr.attach_egui_context(cc.egui_ctx.clone());
             Ok(Box::new(app::ZenSpecApp::new(
+                &cc.egui_ctx,
                 initial_query,
+                open_about_on_start,
                 settings,
                 instance_guard,
                 hotkey_mgr,
